@@ -1,15 +1,50 @@
 {
   "app": {
-    "signingConfigs": [],
-    "products": [
-      { "name": "default", "compatibleSdkVersion": "5.0.0(12)", "runtimeOS": "HarmonyOS" }
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\xuzhen\\.ohos\\config\\default_harmony_g7ykeFN-5172U4AKhA4gJxapn7zcyUWLnLzz8ZcBPhY=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "00000019ED54997C8A37C839E8CA0D4FEA5D34AC0D49ED7005F2A981A2E8C84AF80CEDDD60273D5D47",
+          "profile": "C:\\Users\\xuzhen\\.ohos\\config\\default_harmony_g7ykeFN-5172U4AKhA4gJxapn7zcyUWLnLzz8ZcBPhY=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\xuzhen\\.ohos\\config\\default_harmony_g7ykeFN-5172U4AKhA4gJxapn7zcyUWLnLzz8ZcBPhY=.p12",
+          "storePassword": "000000190CB88A0251C0E26F6567EC20E7FEE7DBEAAE7F8D791ACB91163C1CD8DE823E88A1011C2413"
+        }
+      }
     ],
-    "buildModeSet": [{ "name": "debug" }, { "name": "release" }]
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "targetSdkVersion": "26.0.0"
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
   },
   "modules": [
     {
-      "name": "entry", "srcPath": "./entry",
-      "targets": [{ "name": "default", "applyToProducts": ["default"] }]
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
     }
   ]
 }

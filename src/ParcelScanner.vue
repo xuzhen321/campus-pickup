@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { nextTick, onUnmounted, ref } from 'vue'
 import { request } from './pickup'
 
@@ -9,6 +9,7 @@ const scanning = ref(false)
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')
+const candidates = ref([])
 const liveAvailable = Boolean(navigator.mediaDevices?.getUserMedia)
 let controls
 let cameraRun = 0
@@ -37,6 +38,21 @@ async function lookup() {
   try { parcel.value = await request('/api/admin/pickup/lookup', { code: code.value.trim() }) }
   catch (failure) { error.value = failure.message }
   finally { busy.value = false }
+}
+
+function clearScan() {
+  stopCamera()
+  code.value = ''
+  parcel.value = null
+  candidates.value = []
+  error.value = ''
+  notice.value = ''
+}
+
+function useCandidate(item) {
+  code.value = item.code
+  candidates.value = []
+  lookup()
 }
 
 async function startCamera() {
@@ -77,27 +93,44 @@ async function scanPhoto(event) {
   error.value = ''
   notice.value = ''
   parcel.value = null
+  candidates.value = []
   busy.value = true
+  // 1）先按条码/二维码解一次（面单上的二维码最快）
   const url = URL.createObjectURL(file)
-  try { code.value = (await (await reader()).decodeFromImageUrl(url)).getText() }
-  catch { error.value = '未识别到条码或二维码，请靠近面单重新拍摄。' }
-  finally {
-    URL.revokeObjectURL(url)
+  let decoded = ''
+  try { decoded = (await (await reader()).decodeFromImageUrl(url)).getText() }
+  catch { decoded = '' }
+  finally { URL.revokeObjectURL(url) }
+  if (decoded) {
+    code.value = decoded
+    busy.value = false
+    await lookup()
+    return
+  }
+  // 2）没有条码时，交给后端 OCR 读「取件码」这类文字
+  try {
+    const result = await request('/api/ocr', file)
+    candidates.value = result.candidates ?? []
+    if (candidates.value.length === 0) throw new Error('没认出包裹码，请把取件码拍清楚一些，或手动输入。')
+    if (candidates.value.length === 1) code.value = candidates.value[0].code
+    else notice.value = '识别到 ' + candidates.value.length + ' 个码，点一个继续。'
+  } catch (failure) {
+    error.value = failure.message
+  } finally {
     busy.value = false
   }
-  if (!error.value) await lookup()
 }
 
-async function finish(discard) {
+async function finish(remove) {
   if (busy.value || !parcel.value) return
-  if (discard && !window.confirm('确认丢弃包裹 ' + parcel.value.code + '？')) return
+  if (remove && !window.confirm('确认删除包裹 ' + parcel.value.code + '？')) return
   busy.value = true
   error.value = ''
   const id = parcel.value.id
   try {
-    if (discard) await request('/api/admin/parcels/' + id, undefined, undefined, 'DELETE')
+    if (remove) await request('/api/admin/parcels/' + id, undefined, undefined, 'DELETE')
     else await request('/api/admin/pickup/' + id, {})
-    notice.value = discard ? '包裹已丢弃。' : '包裹已核验出库。'
+    notice.value = remove ? '包裹已删除。' : '包裹已核验出库。'
     parcel.value = null
     code.value = ''
   } catch (failure) {
@@ -118,13 +151,19 @@ async function finish(discard) {
       <video v-if="scanning" ref="video" class="scan-preview" muted autoplay playsinline></video>
       <p v-if="!liveAvailable" class="muted compact">实时扫码需要 HTTPS。也可拍照识别或手动输入。</p>
       <div class="field-row scan-form">
-        <label class="upload-label">拍摄面单<input type="file" accept="image/*" capture="environment" :disabled="busy" @change="scanPhoto"></label>
-        <label class="upload-label">选择面单照片<input type="file" accept="image/*" :disabled="busy" @change="scanPhoto"></label>
+        <label class="upload-label">拍照识别取件码<input type="file" accept="image/*" capture="environment" :disabled="busy" @change="scanPhoto"></label>
+        <label class="upload-label">选择取件通知截图<input type="file" accept="image/*" :disabled="busy" @change="scanPhoto"></label>
       </div>
       <form class="admin-form" @submit.prevent="lookup">
-        <label>包裹码<input v-model="code" maxlength="100" autocomplete="off" required @input="parcel = null"></label>
+        <label>包裹码<input v-model="code" maxlength="100" autocomplete="off" required @input="parcel = null; candidates = []"></label>
         <button class="button secondary" :disabled="busy">查找包裹</button>
+        <button type="button" class="button secondary" :disabled="busy" @click="clearScan">清空</button>
       </form>
+      <div v-if="candidates.length" class="heading-actions">
+        <span class="muted compact">识别到的码：</span>
+        <button v-for="item in candidates" :key="item.code" type="button" class="button small secondary"
+          :disabled="busy" @click="useCandidate(item)">{{ item.code }}</button>
+      </div>
       <p v-if="error" class="notice warning" role="alert">{{ error }}</p>
       <p v-if="notice" class="notice" role="status">{{ notice }}</p>
     </section>
@@ -133,7 +172,7 @@ async function finish(discard) {
       <p>{{ parcel.username }} · {{ parcel.shelf }} 货架第 {{ parcel.level }} 层 · 尾号 {{ parcel.suffix }}</p>
       <div class="heading-actions">
         <button class="button primary" type="button" :disabled="busy" @click="finish(false)">确认取件</button>
-        <button class="button danger" type="button" :disabled="busy" @click="finish(true)">丢弃包裹</button>
+        <button class="button danger" type="button" :disabled="busy" @click="finish(true)">删除包裹</button>
       </div>
     </section>
   </main>

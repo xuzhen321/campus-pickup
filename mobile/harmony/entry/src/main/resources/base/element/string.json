@@ -1,1 +1,6 @@
-{"string":[{"name":"entry_name","value":"校园驿站"}]}
+{
+  "string": [
+    { "name": "entry_name", "value": "校园驿站" },
+    { "name": "camera_reason", "value": "用于扫描包裹面单二维码，完成取件核验" }
+  ]
+}

@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$Install,
     [ValidateRange(1, 65535)][int]$Port = 8000,
     [switch]$Lan,

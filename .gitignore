@@ -14,3 +14,8 @@ __pycache__/
 /mobile/harmony/local.properties
 /mobile/**/.idea/
 
+# 运行时日志与临时文件
+*.log
+运行.txt
+before.jpeg
+

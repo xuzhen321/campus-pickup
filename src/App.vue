@@ -4,12 +4,13 @@ import { request } from './pickup'
 import PickupViews from './PickupViews.vue'
 import AdminConsole from './AdminConsole.vue'
 import ParcelScanner from './ParcelScanner.vue'
+import AccountDirectory from './AccountDirectory.vue'
 
 const user = ref(null)
 const loading = ref(true)
 const registering = ref(false)
 const changing = ref(false)
-const view = ref('route')
+const view = ref('mine')
 const credentials = ref({ username: '', password: '' })
 const passwords = ref({ current_password: '', new_password: '' })
 const passwordInput = ref(null)
@@ -17,18 +18,39 @@ const busy = ref(false)
 const error = ref('')
 const notice = ref('')
 const isAdmin = computed(() => user.value?.role === 'admin')
+const occupancy = ref(null)
+let occupancyTimer = null
+
+async function loadOccupancy() {
+  try { occupancy.value = await request('/api/gate/occupancy') }
+  catch { /* 顶部人数是锦上添花，失败就静默 */ }
+}
+
+function startOccupancy() {
+  stopOccupancy()
+  loadOccupancy()
+  occupancyTimer = window.setInterval(loadOccupancy, 30000)
+}
+
+function stopOccupancy() {
+  if (occupancyTimer) window.clearInterval(occupancyTimer)
+  occupancyTimer = null
+  occupancy.value = null
+}
 const tabs = computed(() => isAdmin.value
-  ? [['parcels', '包裹管理'], ['shelves', '货架管理'], ['scan', '扫码取件']]
-  : [['route', '取件路线'], ['forecast', '错峰计划']])
+  ? [['parcels', '包裹管理'], ['shelves', '货架管理'], ['scan', '扫码取件'], ['accounts', '人员管理']]
+  : [['mine', '我的待取包裹'], ['forecast', '错峰计划']])
 
 function setUser(account) {
   user.value = account
   const mobile = window.matchMedia('(max-width: 740px), (pointer: coarse)').matches
-  view.value = account?.role === 'admin' ? (mobile ? 'scan' : 'parcels') : 'route'
+  view.value = account?.role === 'admin' ? (mobile ? 'scan' : 'parcels') : 'mine'
   changing.value = false
   registering.value = false
   credentials.value = { username: '', password: '' }
   passwords.value = { current_password: '', new_password: '' }
+  if (account) startOccupancy()
+  else stopOccupancy()
 }
 
 function expired() {
@@ -43,7 +65,10 @@ onMounted(async () => {
   catch (failure) { if (failure.status !== 401) error.value = failure.message }
   finally { loading.value = false }
 })
-onUnmounted(() => window.removeEventListener('pickup-session-expired', expired))
+onUnmounted(() => {
+  window.removeEventListener('pickup-session-expired', expired)
+  stopOccupancy()
+})
 
 async function run(action) {
   if (busy.value) return
@@ -127,6 +152,11 @@ function changePassword() {
   </main>
 
   <template v-else>
+    <div v-if="occupancy" class="shell occupancy-strip" role="status" aria-live="polite">
+      <span class="occupancy-dot" aria-hidden="true"></span>
+      <strong>场内 {{ occupancy.count }} 人</strong>
+      <span class="occupancy-meta">今日已到站 {{ occupancy.today_visits }} 人次 · {{ occupancy.checked_at }} 更新</span>
+    </div>
     <div v-if="changing || error || notice" class="shell account-feedback">
       <section v-if="changing" class="panel password-panel" aria-labelledby="password-heading">
         <h2 id="password-heading">修改密码</h2>
@@ -143,6 +173,7 @@ function changePassword() {
       <p v-if="notice" class="notice" role="status">{{ notice }}</p>
     </div>
     <PickupViews v-if="!isAdmin" :key="user.username" :view="view" :username="user.username" @navigate="view = $event" />
+    <AccountDirectory v-else-if="view === 'accounts'" />
     <ParcelScanner v-else-if="view === 'scan'" />
     <AdminConsole v-else :view="view" />
   </template>

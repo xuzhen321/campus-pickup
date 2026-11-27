@@ -129,6 +129,10 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .timing-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; color: #375a53; font-size: .875rem; }
 .timing-row.total { border-top: 1px solid #d7e8e1; color: #144d40; margin-top: 6px; padding: 8px 0; }
 .forecast-options { display: grid; gap: 8px; max-height: 470px; overflow: auto; padding: 2px 5px 2px 2px; }
+.sort-switch { display: inline-flex; gap: 4px; padding: 3px; margin: 2px 0 12px; background: #eef5f2; border-radius: 9px; }
+.sort-option { padding: 6px 12px; border: 0; border-radius: 7px; background: transparent; color: #3c5f57; font-size: .84rem; font-weight: 600; cursor: pointer; }
+.sort-option:hover { color: #155b4b; }
+.sort-option.sort-active { background: #fff; color: #144d40; box-shadow: 0 1px 2px rgba(18, 68, 56, .12); }
 .slot-option { padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; color: var(--ink); background: #fff; border: 1px solid #dfeae6; border-radius: 9px; }
 .slot-option:hover, .slot-option.slot-selected { background: #f1f8f5; border-color: #9ac8b8; }
 .slot-copy, .slot-measure { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 7px; }
@@ -218,3 +222,40 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
   .admin-form > .button { width: 100%; }
   .scan-form { grid-template-columns: 1fr; }
 }
+
+/* 人员管理 */
+.reset-form { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2ecea; }
+.reset-form label { flex-basis: 280px; }
+.table-wrap td.inline-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* 待取包裹清单：货架分组是静态标题，不可展开 */
+.group-heading.static { cursor: default; }
+.group-heading.static:hover { background: #fff; }
+.group-heading.static .chevron { display: none; }
+
+/* 进出站打卡 */
+.gate-panel { margin-bottom: 18px; }
+.gate-panel .panel-heading { align-items: center; }
+.gate-state {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px;
+  background: #eef5f2; color: #3c5f57; font-size: 13px;
+}
+.gate-state.inside { background: #e3f1ea; color: #14584a; font-weight: 600; }
+.gate-state.inside::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #16775e; }
+.gate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.gate-actions .button { min-width: 120px; }
+.gate-actions p { margin: 0; }
+
+.occupancy-strip {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; margin: 16px auto 0; max-width: 1280px;
+  color: #21514a; background: #eef7f3; border: 1px solid #d8ebe4; border-radius: 10px;
+  font-size: .9rem;
+}
+.occupancy-strip strong { font-weight: 780; }
+.occupancy-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: #2f9e6f;
+  box-shadow: 0 0 0 4px rgba(47, 158, 111, .16);
+}
+.occupancy-meta { color: #52726a; font-size: .82rem; }

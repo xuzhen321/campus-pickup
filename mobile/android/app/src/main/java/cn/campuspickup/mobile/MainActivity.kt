@@ -158,7 +158,7 @@ class MainActivity : ComponentActivity() {
         page = "login"
         label(if (registration) "注册普通账号" else "登录", 24f)
         if (message.isNotEmpty()) label(message)
-        val default = if (BuildConfig.DEBUG) "http://10.0.2.2:8000" else ""
+        val default = "http://192.168.31.50:8000"
         val address = field("服务器地址", serverDraft ?: settings.getString("server", default).orEmpty())
         val username = field("用户名")
         val password = field(if (registration) "密码（至少 8 位）" else "密码", secret = true)

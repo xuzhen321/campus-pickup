@@ -27,22 +27,21 @@ def load_station_data():
                 configuration TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS parcels (id TEXT PRIMARY KEY, details TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS queue (
-                id TEXT PRIMARY KEY,
-                joined_at TEXT NOT NULL,
-                started_at TEXT NOT NULL,
-                finished_at TEXT NOT NULL
+            CREATE TABLE IF NOT EXISTS visit_samples (
+                id INTEGER PRIMARY KEY,
+                enter_at TEXT NOT NULL,
+                exit_at TEXT NOT NULL,
+                picked INTEGER NOT NULL
             );
         """)
         db.execute("BEGIN IMMEDIATE")
         current = db.execute("SELECT fingerprint FROM dataset WHERE id = 1").fetchone()
         if not current or current[0] != fingerprint:
-            db.execute("DELETE FROM queue")
+            db.execute("DELETE FROM visit_samples")
             db.execute("DELETE FROM parcels")
             db.executemany(
-                "INSERT INTO queue VALUES (?, ?, ?, ?)",
-                [(row["sample_id"], row["queue_joined_at"], row["service_started_at"], row["service_finished_at"])
-                 for row in sample["queue_observations"]],
+                "INSERT INTO visit_samples (enter_at, exit_at, picked) VALUES (?, ?, ?)",
+                [(row["enter_at"], row["exit_at"], int(row.get("picked", 1))) for row in sample.get("visits", [])],
             )
             db.executemany(
                 "INSERT INTO parcels VALUES (?, ?)",
@@ -52,5 +51,10 @@ def load_station_data():
             db.execute("INSERT OR REPLACE INTO dataset VALUES (1, ?, ?)", (fingerprint, json.dumps(configuration)))
         configuration = json.loads(db.execute("SELECT configuration FROM dataset WHERE id = 1").fetchone()[0])
         configuration["parcels"] = [json.loads(details) for (details,) in db.execute("SELECT details FROM parcels ORDER BY id")]
-        configuration["queue"] = db.execute("SELECT joined_at, started_at, finished_at FROM queue ORDER BY joined_at").fetchall()
+        configuration["visits"] = [
+            {"enter_at": enter_at, "exit_at": exit_at, "picked": picked}
+            for enter_at, exit_at, picked in db.execute(
+                "SELECT enter_at, exit_at, picked FROM visit_samples ORDER BY enter_at"
+            )
+        ]
     return configuration
